@@ -6,15 +6,16 @@
 <meta name="theme-color" content="#170d18">
 <title>Пиксельное послание</title>
 <style>
-*{box-sizing:border-box} body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 10%,#42203b,#170d18 65%);color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif;display:flex;justify-content:center;align-items:center;padding:22px}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 10%,#42203b,#170d18 65%);color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif;display:flex;justify-content:center;align-items:center;padding:22px}
 main{width:min(100%,520px);text-align:center}.eyebrow{color:#f7a4c6;letter-spacing:.12em;text-transform:uppercase;font-size:12px;font-weight:700}
 h1{font-size:clamp(25px,7vw,36px);margin:10px 0 8px;color:#ffd2e2}p{color:#e8c5d4;margin:0 0 18px}
 .frame{padding:10px;border:2px solid #ee78a8;border-radius:20px;background:#1e1020;box-shadow:0 0 35px #ef5c9840}
-canvas{display:block;width:100%;height:auto;border-radius:12px;image-rendering:pixelated;background:#100910}
+canvas{display:block;width:100%;height:auto;max-height:68vh;object-fit:contain;border-radius:12px;background:#100910}
 .progress{height:8px;background:#4b2b43;border-radius:9px;overflow:hidden;margin:18px 4px 8px}.bar{height:100%;width:0;background:linear-gradient(90deg,#f36ca4,#ffd0df);transition:width .12s}
 #status{font-size:13px;color:#f7b4cf;min-height:20px}
 button{border:0;border-radius:999px;background:#f27eaa;color:#25101c;font-weight:800;font-size:16px;padding:14px 24px;margin-top:16px;box-shadow:0 7px 22px #ef6c9a40}
-button:disabled{opacity:.55} .message{margin:18px 0 0;color:#ffd0df;font-weight:800;font-size:clamp(19px,5vw,25px);opacity:0;transform:translateY(8px);transition:.6s}.message.show{opacity:1;transform:none}
+button:disabled{opacity:.55}.message{margin:18px 0 0;color:#ffd0df;font-weight:800;font-size:clamp(19px,5vw,25px);opacity:0;transform:translateY(8px);transition:.6s}.message.show{opacity:1;transform:none}
 .small{font-size:11px;color:#b58ba2;margin-top:12px}
 </style>
 </head>
@@ -23,7 +24,7 @@ button:disabled{opacity:.55} .message{margin:18px 0 0;color:#ffd0df;font-weight:
  <div class="eyebrow">маленький сюрприз 💗</div>
  <h1>Для тебя кое-что особенное</h1>
  <p>Один маленький портрет. Много тёплых пикселей.</p>
- <div class="frame"><canvas id="art" width="512" height="512" aria-label="Пиксельный портрет"></canvas></div>
+ <div class="frame"><canvas id="art" aria-label="Пиксельный портрет"></canvas></div>
  <div class="progress"><div class="bar" id="bar"></div></div>
  <div id="status">Нажми кнопку, чтобы начать ✨</div>
  <button id="start">Собрать портрет 💗</button>
@@ -38,25 +39,31 @@ const img=new Image(); img.src='portrait.png';
 let running=false;
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function start(){
- if(running)return; running=true;btn.disabled=true;message.classList.remove('show');
- const size=8,cols=64,rows=64,total=cols*rows;
+ if(running)return;
+ running=true;btn.disabled=true;message.classList.remove('show');
+ const tile=24,cols=Math.ceil(canvas.width/tile),rows=Math.ceil(canvas.height/tile),total=cols*rows;
  const tiles=shuffle(Array.from({length:total},(_,i)=>i));
- ctx.fillStyle='#100910';ctx.fillRect(0,0,512,512);
- let shown=0; const batch=150;
+ ctx.fillStyle='#100910';ctx.fillRect(0,0,canvas.width,canvas.height);
+ let shown=0;const batch=18;const delay=45;
  status.textContent='Пиксели находят своё место…';
  function step(){
    const end=Math.min(total,shown+batch);
    for(let k=shown;k<end;k++){
-     const n=tiles[k],x=(n%cols)*size,y=Math.floor(n/cols)*size;
-     ctx.drawImage(img,x,y,size,size,x,y,size,size);
+     const n=tiles[k],x=(n%cols)*tile,y=Math.floor(n/cols)*tile;
+     const w=Math.min(tile,canvas.width-x),h=Math.min(tile,canvas.height-y);
+     ctx.drawImage(img,x,y,w,h,x,y,w,h);
    }
    shown=end;bar.style.width=(shown/total*100)+'%';
-   if(shown<total){requestAnimationFrame(step)}
+   if(shown<total){setTimeout(step,delay)}
    else{status.textContent='Готово ✨';message.classList.add('show');btn.textContent='Посмотреть ещё раз ↻';btn.disabled=false;running=false}
  }
- requestAnimationFrame(step);
+ step();
 }
-img.onload=()=>{ctx.fillStyle='#100910';ctx.fillRect(0,0,512,512);};
+img.onload=()=>{
+ canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+ ctx.fillStyle='#100910';ctx.fillRect(0,0,canvas.width,canvas.height);
+};
+img.onerror=()=>{status.textContent='Не удалось загрузить портрет. Проверь файл portrait.png.';btn.disabled=true};
 btn.addEventListener('click',()=>{if(!img.complete||!img.naturalWidth){status.textContent='Изображение ещё загружается…';return}bar.style.width='0';start()});
 </script>
 </body>
